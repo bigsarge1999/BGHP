@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safrges Harley Parts</title>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--maroon:#5c1420;--gold:#d6a84b;--steel:#e6e8ea;--ink:#1d2024;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.45 Barlow,Arial,sans-serif;background:var(--steel);color:var(--ink)}
+header{background:var(--maroon);color:var(--white);text-align:center;padding:22px 10px;border-bottom:4px double var(--gold)}
+h1{font:400 clamp(34px,9vw,76px)/1.05 "Alfa Slab One",Georgia,serif;margin:0;color:var(--gold)}
+nav{display:flex;background:var(--ink)}
+nav button{flex:1;background:none;color:var(--white);border:0;border-bottom:4px solid transparent;border-radius:0}
+nav button.on{border-color:var(--gold)}
+main{max-width:900px;margin:auto;padding:12px}
+section{display:none}section.on{display:block}
+form,.box{background:var(--white);padding:12px;margin:12px 0;border-top:3px solid var(--maroon)}
+input,select,textarea,button{font:inherit;padding:10px;border:1px solid #999;border-radius:3px;max-width:100%}
+input,select,textarea{width:100%;margin:4px 0;background:var(--white);color:var(--ink)}
+button{background:var(--maroon);color:var(--white);border-color:var(--maroon);cursor:pointer;font-weight:600}
+.small{padding:5px 9px;font-size:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--white)}
+th,td{padding:8px;border-bottom:1px solid #ccc;text-align:left}
+.n{text-align:right;white-space:nowrap}
+#status{background:var(--gold);padding:6px 12px;text-align:center}
+#sheet{display:none}
+@media print{header,nav,main,#status{display:none}#sheet{display:block;padding:20px;background:#fff}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><h1>SAFRGES HARLEY PARTS</h1></header>
+<div id="status"></div>
+<nav>
+<button data-t="inv" class="on">Inventory</button>
+<button data-t="bill">Invoice</button>
+<button data-t="rep">Reports</button>
+<button data-t="admin">Admin</button>
+</nav>
+<main>
+<section id="inv" class="on">
+<form id="partForm">
+<h2>Add or edit a part</h2>
+<input type="hidden" name="id">
+<div class="row">
+<input name="num" placeholder="Part number">
+<input name="name" placeholder="Part name" required>
+<select name="cat"></select>
+<input name="qty" type="number" min="0" step="1" placeholder="Quantity" required>
+<input name="value" type="number" min="0" step="0.01" placeholder="My value each ($)" required>
+<input name="notes" placeholder="Condition, shelf">
+<input name="cost" type="number" min="0" step="0.01" placeholder="What I paid each ($)">
+<input name="model" placeholder="Fits models (Road King, Softail)">
+<input name="y1" type="number" placeholder="Fits from year">
+<input name="y2" type="number" placeholder="Fits to year">
+<label>Photo <input name="photo" type="file" accept="image/*"></label>
+</div>
+<p><label><input type="checkbox" name="nophoto" style="width:auto"> Remove photo</label></p>
+<button>Save part</button> <button type="reset">Clear</button>
+</form>
+<div class="row"><input id="search" placeholder="Search parts"><input id="fyear" type="number" placeholder="Bike year"><input id="fmodel" placeholder="Bike model"></div>
+<div class="scroll"><table id="parts"></table></div>
+<p><button id="report">Print inventory</button> <button id="csv">Download spreadsheet</button></p>
+</section>
+
+<section id="bill">
+<form id="lineForm">
+<h2>New invoice</h2>
+<input id="cust" list="custList" placeholder="Customer name"><datalist id="custList"></datalist>
+<input id="phone" placeholder="Customer phone">
+<select id="pick"></select>
+<div class="row">
+<input id="desc" placeholder="Description" required>
+<input id="q" type="number" min="1" step="1" value="1" required>
+<input id="price" type="number" min="0" step="0.01" placeholder="Price each ($)" required>
+</div>
+<button>Add to invoice</button>
+</form>
+<div class="scroll"><table id="lines"></table></div>
+<p><select id="paid"><option value="">Unpaid</option><option>Cash</option><option>Card</option><option>App</option><option>Check</option></select>
+<button id="saveInv">Save and print invoice</button> <button id="saveQuote">Save and print quote</button></p>
+<div class="box"><h2>Quotes</h2><div class="scroll"><table id="quotes"></table></div></div>
+<div class="box"><h2>Saved invoices</h2><div class="scroll"><table id="history"></table></div></div>
+</section>
+
+<section id="rep">
+<div class="box"><h2>Reports</h2>
+<div class="row"><label>From <input id="from" type="date"></label><label>To <input id="to" type="date"></label></div>
+<p>Leave the dates blank to see everything.</p>
+<button id="repPrint">Print report</button> <button id="repCsv">Download sales spreadsheet</button></div>
+<div class="scroll" id="repOut"></div>
+</section>
+
+<section id="admin">
+<form id="bizForm">
+<h2>Business info (shows on invoices)</h2>
+<input name="phone" placeholder="Your phone">
+<input name="address" placeholder="Your address">
+<input name="tax" type="number" min="0" step="0.01" placeholder="Sales tax %">
+<textarea name="note" placeholder="Invoice note, like No returns on electrical"></textarea>
+<button>Save business info</button>
+</form>
+<form id="catForm"><h2>Categories</h2><input name="cat" placeholder="New category" required><button>Add category</button><div id="cats"></div></form>
+<div class="box"><h2>Customers</h2><div id="customers"></div></div>
+<div class="box"><h2>Backup and erase</h2>
+<p><label>Restore from a backup file <input id="restore" type="file" accept=".json"></label></p>
+<button id="backup">Download backup</button>
+<button id="wipe">Erase all records</button></div>
+</section>
+</main>
+<div id="sheet"></div>
+<dialog id="big"><img alt="Part photo" style="max-width:100%"><form method="dialog"><button>Close</button></form></dialog>
+
+<script type="module">
+// PASTE YOUR FIREBASE SETTINGS HERE (see setup steps)
+const firebaseConfig = { apiKey: "", authDomain: "", projectId: "", appId: "" };
+
+const $ = s => document.querySelector(s);
+const S = { parts:{}, invoices:{}, quotes:{}, customers:{}, settings:{} };
+let lines = [], commit;
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const money = n => "$" + Number(n || 0).toFixed(2);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const biz = () => S.settings.main || {};
+const cats = () => biz().cats || ["Engine","Exhaust","Electrical","Body","Wheels","Other"];
+const parts = () => Object.entries(S.parts).sort((a,b) => a[1].name.localeCompare(b[1].name));
+const say = t => $("#status").textContent = t;
+const fail = e => { say("Not saved or not loading: " + e.message); alert("Firebase error: " + e.message); };
+
+// ops = [collection, id, data or null to delete]
+async function start() {
+  if (firebaseConfig.projectId) {
+    const base = "https://www.gstatic.com/firebasejs/10.12.2/";
+    const { initializeApp } = await import(base + "firebase-app.js");
+    const f = await import(base + "firebase-firestore.js");
+    const db = f.getFirestore(initializeApp(firebaseConfig));
+    for (const c in S) f.onSnapshot(f.collection(db, c), snap => {
+      S[c] = {}; snap.forEach(d => S[c][d.id] = d.data()); render();
+    }, fail);
+    commit = ops => {
+      const b = f.writeBatch(db);
+      ops.forEach(([c,id,d]) => d ? b.set(f.doc(db,c,id), d) : b.delete(f.doc(db,c,id)));
+      b.commit().catch(fail);
+    };
+    say("Connected to Firebase");
+  } else {
+    try { Object.assign(S, JSON.parse(localStorage.getItem("safrges")) || {}); } catch {}
+    commit = ops => {
+      ops.forEach(([c,id,d]) => d ? S[c][id] = d : delete S[c][id]);
+      try { localStorage.setItem("safrges", JSON.stringify(S)); } catch { alert("This browser is not saving."); }
+      render();
+    };
+    say("Practice mode: Firebase not set up yet. Saving on this device only.");
+  }
+  render();
+}
+
+function fits(p) {
+  const y = +$("#fyear").value, m = $("#fmodel").value.toLowerCase();
+  return (!y || ((p.y1 || p.y2) && y >= (p.y1 || p.y2) && y <= (p.y2 || p.y1))) && (!m || (p.model || "").toLowerCase().includes(m));
+}
+
+function render() {
+  const find = $("#search").value.toLowerCase();
+  let total = 0, count = 0;
+  parts().forEach(([,p]) => { total += p.qty * p.value; count += p.qty; });
+  $("#parts").innerHTML = "<tr><th>Part</th><th class=n>Qty</th><th class=n>Value</th><th class=n>Total</th><th></th></tr>" +
+    parts().filter(([,p]) => [p.num,p.name,p.cat,p.notes,p.model].join(" ").toLowerCase().includes(find) && fits(p)).map(([id,p]) =>
+    `<tr><td>${p.photo ? `<img src="${esc(p.photo)}" data-photo="${esc(id)}" alt="${esc(p.name)}" width="70"><br>` : ""}<b>${esc(p.name)}</b><br><small>${esc([p.num,p.cat,p.notes,p.model,[p.y1,p.y2].filter(Boolean).join("-")].filter(Boolean).join(", "))}</small></td><td class=n>${+p.qty}</td><td class=n>${money(p.value)}</td><td class=n>${money(p.qty*p.value)}</td><td><button class=small data-edit="${esc(id)}">Edit</button> <button class=small data-del="parts/${esc(id)}">Remove</button></td></tr>`).join("") +
+    `<tr><th>All inventory</th><th class=n>${count}</th><th></th><th class=n>${money(total)}</th><th></th></tr>`;
+
+  const sel = $("#partForm").cat, was = sel.value;
+  sel.innerHTML = cats().map(c => `<option>${esc(c)}</option>`).join("");
+  if (cats().includes(was)) sel.value = was;
+  const picked = $("#pick").value;
+  $("#pick").innerHTML = '<option value="">Custom item or labor</option>' + parts().map(([id,p]) => `<option value="${esc(id)}">${esc(p.name)} (${+p.qty} on hand)</option>`).join("");
+  $("#pick").value = S.parts[picked] ? picked : "";
+
+  $("#cats").innerHTML = cats().map((c,i) => `<p>${esc(c)} <button type=button class=small data-cat="${i}">Remove</button></p>`).join("");
+  $("#history").innerHTML = Object.entries(S.invoices).sort((a,b) => b[1].no - a[1].no).map(([id,v]) =>
+    `<tr><td>#${+v.no} ${esc(v.cust)}<br><small>${esc(v.date)}</small></td><td class=n>${money(v.total)}<br><select data-pay="${esc(id)}">${["","Cash","Card","App","Check"].map(m => `<option value="${m}" ${(v.paid || "") === m ? "selected" : ""}>${m || "Unpaid"}</option>`).join("")}</select></td><td><button class=small data-print="${esc(id)}">Print</button> <button class=small data-del="invoices/${esc(id)}">Delete</button></td></tr>`).join("") || "<tr><td>No invoices yet.</td></tr>";
+  $("#quotes").innerHTML = Object.entries(S.quotes).map(([id,v]) => `<tr><td>${esc(v.cust)}<br><small>${esc(v.date)}</small></td><td class=n>${money(v.total)}</td><td><button class=small data-sell="${esc(id)}">Make invoice</button> <button class=small data-quote="${esc(id)}">Print</button> <button class=small data-del="quotes/${esc(id)}">Delete</button></td></tr>`).join("") || "<tr><td>No quotes yet.</td></tr>";
+  const people = Object.entries(S.customers).sort((a,b) => a[1].name.localeCompare(b[1].name));
+  $("#custList").innerHTML = people.map(([,c]) => `<option value="${esc(c.name)}">`).join("");
+  $("#customers").innerHTML = people.map(([id,c]) => `<p>${esc(c.name)} ${esc(c.phone)} <button class=small data-del="customers/${esc(id)}">Remove</button></p>`).join("") || "Customers are added when you save an invoice or quote.";
+  drawLines();
+  drawReports();
+}
+
+function sales() {
+  const from = $("#from").value, to = $("#to").value;
+  return Object.values(S.invoices).filter(v => {
+    const t = new Date(v.date);
+    return (!from || t >= new Date(from + "T00:00")) && (!to || t <= new Date(to + "T23:59"));
+  }).sort((a,b) => a.no - b.no);
+}
+const table = (title, head, body) => `<h3>${title}</h3><table><tr>${head.map((h,i) => `<th class="${i ? "n" : ""}">${h}</th>`).join("")}</tr>${body.map(r => `<tr>${r.map((c,i) => `<td class="${i ? "n" : ""}">${c}</td>`).join("")}</tr>`).join("") || "<tr><td>Nothing to show.</td></tr>"}</table>`;
+function drawReports() {
+  const list = sales(), add = k => list.reduce((t,v) => t + (+v[k] || 0), 0);
+  const sold = {}, byCat = {};
+  list.forEach(v => (v.lines || []).forEach(l => {
+    const x = sold[l.part || l.desc] ??= { desc:l.desc, q:0, amt:0 };
+    x.q += l.q; x.amt += l.q * l.price;
+  }));
+  parts().forEach(([,p]) => {
+    const c = byCat[p.cat] ??= { q:0, amt:0 };
+    c.q += p.qty; c.amt += p.qty * p.value;
+  });
+  $("#repOut").innerHTML =
+    table("Sales", ["Totals","Amount"], [["Invoices",list.length],["Profit before tax",money(add("sub") - list.reduce((t,v) => t + v.lines.reduce((a,l) => a + l.q * (l.cost || 0), 0), 0))],["Unpaid",money(list.filter(v => !v.paid).reduce((t,v) => t + v.total, 0))],["Sales before tax",money(add("sub"))],["Tax charged",money(add("tax"))],["Total billed",money(add("total"))]]) +
+    table("Top sellers", ["Item","Sold","Sales"], Object.values(sold).sort((a,b) => b.amt - a.amt).slice(0,10).map(x => [esc(x.desc), x.q, money(x.amt)])) +
+    table("Inventory value by category (today)", ["Category","Qty","Value"], Object.entries(byCat).map(([c,x]) => [esc(c), x.q, money(x.amt)])) +
+    table("Low or out of stock (1 or fewer)", ["Part","Qty"], parts().filter(([,p]) => p.qty <= 1).map(([,p]) => [esc(p.name), +p.qty]));
+}
+
+function sums() {
+  const sub = lines.reduce((t,l) => t + l.q * l.price, 0);
+  const tax = Math.round(sub * (+biz().tax || 0)) / 100;
+  return { sub, tax, total: sub + tax };
+}
+const rows = list => "<tr><th>Item</th><th class=n>Qty</th><th class=n>Price</th><th class=n>Amount</th></tr>" +
+  list.map(l => `<tr><td>${esc(l.desc)}</td><td class=n>${+l.q}</td><td class=n>${money(l.price)}</td><td class=n>${money(l.q*l.price)}</td></tr>`).join("");
+const foot = t => [["Subtotal",t.sub],["Tax",t.tax],["Total",t.total]].map(([a,b]) => `<tr><th colspan=3 class=n>${a}</th><th class=n>${money(b)}</th></tr>`).join("");
+
+function drawLines() {
+  $("#lines").innerHTML = rows(lines) + foot(sums()) +
+    (lines.length ? `<tr><td colspan=4><button class=small id=undo>Remove last item</button></td></tr>` : "");
+}
+function printSheet(html) {
+  const b = biz();
+  $("#sheet").innerHTML = `<h1 style="color:#000;text-align:center">SAFRGES HARLEY PARTS</h1><p style="text-align:center">${esc(b.address)} ${esc(b.phone)}</p>` + html;
+  window.print();
+}
+const printInvoice = v => printSheet(`<h2>${v.no ? `Invoice #${+v.no} (${v.paid ? "PAID, " + esc(v.paid) : "UNPAID"})` : "QUOTE"}</h2><p>${esc(v.date)}<br>${esc(v.cust)} ${esc(v.phone)}</p><table>${rows(v.lines)}${foot(v)}</table><p>${esc(v.note)}</p>`);
+
+function download(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text])); a.download = name; a.click();
+}
+
+async function shrink(file) {
+  const img = await createImageBitmap(file), k = Math.min(1, 600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k;
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.6);
+}
+$("#partForm").onsubmit = async e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  const id = d.id || uid(); delete d.id;
+  const file = d.photo; delete d.photo;
+  d.photo = d.nophoto ? "" : S.parts[id]?.photo || ""; delete d.nophoto;
+  if (file.size) try { d.photo = await shrink(file); } catch { return alert("Could not read that photo. Try a JPG."); }
+  for (const k of ["qty","value","cost","y1","y2"]) d[k] = +d[k] || 0;
+  commit([["parts", id, d]]);
+  e.target.reset(); e.target.id.value = "";
+};
+$("#partForm").onreset = e => e.target.id.value = "";
+$("#search").oninput = $("#fyear").oninput = $("#fmodel").oninput = render;
+$("#cust").onchange = e => { const c = Object.values(S.customers).find(c => c.name === e.target.value); if (c) $("#phone").value = c.phone; };
+$("#pick").onchange = e => {
+  const p = S.parts[e.target.value];
+  $("#desc").value = p ? [p.num, p.name].filter(Boolean).join(" ") : "";
+  $("#price").value = p ? p.value : "";
+};
+$("#lineForm").onsubmit = e => {
+  e.preventDefault();
+  const id = $("#pick").value, q = +$("#q").value, p = S.parts[id];
+  const used = lines.filter(l => l.part === id).reduce((t,l) => t + l.q, 0);
+  if (p && used + q > p.qty && !confirm("That is more than you have on hand. Add anyway?")) return;
+  lines.push({ part:id, desc:$("#desc").value, q, price:+$("#price").value, cost:+p?.cost || 0 });
+  $("#pick").value = $("#desc").value = $("#price").value = ""; $("#q").value = 1;
+  drawLines();
+};
+function draft() {
+  if (!lines.length) return alert("Add at least one item first.");
+  return { date:new Date().toLocaleDateString(), cust:$("#cust").value.trim(), phone:$("#phone").value, note:biz().note || "", lines, ...sums() };
+}
+function remember(v) {
+  return v.cust ? [["customers", encodeURIComponent(v.cust.toLowerCase()).replace(/\./g,"%2E"), { name:v.cust, phone:v.phone }]] : [];
+}
+function clearDraft() { lines = []; $("#cust").value = $("#phone").value = $("#paid").value = ""; drawLines(); }
+function sell(data, paid, extra) {
+  const v = { ...data, paid, no:Math.max(1000, ...Object.values(S.invoices).map(x => x.no)) + 1, date:new Date().toLocaleDateString() };
+  const stock = {};
+  v.lines.forEach(l => { if (S.parts[l.part]) { stock[l.part] ??= { ...S.parts[l.part] }; stock[l.part].qty = Math.max(0, stock[l.part].qty - l.q); } });
+  commit([["invoices", uid(), v], ...Object.entries(stock).map(([id,p]) => ["parts", id, p]), ...extra]);
+  printInvoice(v);
+}
+$("#saveInv").onclick = () => {
+  const v = draft(); if (!v) return;
+  const paid = $("#paid").value; clearDraft(); sell(v, paid, remember(v));
+};
+$("#saveQuote").onclick = () => {
+  const v = draft(); if (!v) return;
+  clearDraft(); commit([["quotes", uid(), v], ...remember(v)]); printInvoice(v);
+};
+document.onchange = e => {
+  const id = e.target.dataset.pay;
+  if (id) commit([["invoices", id, { ...S.invoices[id], paid:e.target.value }]]);
+};
+$("#restore").onchange = async e => {
+  try {
+    const data = JSON.parse(await e.target.files[0].text());
+    const ops = Object.keys(S).flatMap(c => Object.entries(data[c] || {}).map(([id,d]) => [c,id,d]));
+    if (!ops.length) throw 0;
+    if (confirm("Restore this backup? Matching records will be overwritten.")) while (ops.length) commit(ops.splice(0,20));
+  } catch { alert("That is not a usable backup file."); }
+  e.target.value = "";
+};
+$("#bizForm").onsubmit = e => {
+  e.preventDefault();
+  commit([["settings","main",{ ...biz(), ...Object.fromEntries(new FormData(e.target)) }]]);
+  alert("Saved.");
+};
+$("#catForm").onsubmit = e => {
+  e.preventDefault();
+  commit([["settings","main",{ ...biz(), cats:[...cats(), e.target.cat.value] }]]);
+  e.target.reset();
+};
+
+document.onclick = e => {
+  const t = e.target, d = t.dataset;
+  if (d.t) {
+    document.querySelectorAll("section,nav button").forEach(x => x.classList.toggle("on", x.id === d.t || x === t));
+    if (d.t === "admin") for (const k of ["phone","address","tax","note"]) $("#bizForm")[k].value = biz()[k] || "";
+  }
+  if (d.edit) {
+    const f = $("#partForm"), p = S.parts[d.edit];
+    f.reset(); f.id.value = d.edit;
+    for (const k of ["num","name","cat","qty","value","notes","cost","model","y1","y2"]) f.elements[k].value = p[k] || (k === "qty" || k === "value" ? 0 : "");
+    f.scrollIntoView();
+  }
+  if (d.del && confirm("Delete this for good?")) commit([[...d.del.split("/"), null]]);
+  if (d.cat) commit([["settings","main",{ ...biz(), cats:cats().filter((_,i) => i != d.cat) }]]);
+  if (d.print) printInvoice(S.invoices[d.print]);
+  if (d.quote) printInvoice(S.quotes[d.quote]);
+  if (d.sell) {
+    const v = S.quotes[d.sell];
+    const short = v.lines.some(l => S.parts[l.part] && v.lines.filter(x => x.part === l.part).reduce((t,x) => t + x.q, 0) > S.parts[l.part].qty);
+    if (confirm(short ? "Not enough on hand for this quote. Make the invoice anyway?" : "Make this quote an invoice?")) sell(v, "", [["quotes", d.sell, null]]);
+  }
+  if (d.photo) { const w = $("#big"); w.querySelector("img").src = S.parts[d.photo].photo; w.showModal(); }
+  if (t.id === "undo") { lines.pop(); drawLines(); }
+};
+$("#report").onclick = () => {
+  const list = parts();
+  printSheet(`<h2>Inventory ${new Date().toLocaleDateString()}</h2><table>${rows(list.map(([,p]) => ({ desc:[p.num,p.name].filter(Boolean).join(" "), q:p.qty, price:p.value })))}<tr><th colspan=3 class=n>Total value</th><th class=n>${money(list.reduce((t,[,p]) => t + p.qty*p.value, 0))}</th></tr></table>`);
+};
+$("#csv").onclick = () => {
+  const cell = v => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return `"${s.replace(/"/g,'""')}"`; };
+  download("inventory.csv", [["Part number","Name","Category","Qty","Value each","Total","Notes","Paid each","Fits","From","To"], ...parts().map(([,p]) => [p.num,p.name,p.cat,p.qty,p.value,(p.qty*p.value).toFixed(2),p.notes,p.cost,p.model,p.y1,p.y2])].map(r => r.map(cell).join(",")).join("\r\n"));
+};
+$("#from").onchange = $("#to").onchange = drawReports;
+$("#repPrint").onclick = () => printSheet(`<h2>Report: ${esc($("#from").value || "start")} to ${esc($("#to").value || "today")}</h2>` + $("#repOut").innerHTML);
+$("#repCsv").onclick = () => download("sales.csv", [["Invoice","Date","Customer","Before tax","Tax","Total"], ...sales().map(v => [v.no,v.date,v.cust,v.sub.toFixed(2),v.tax.toFixed(2),v.total.toFixed(2)])].map(r => r.map(x => {
+  let t = String(x ?? ""); if (/^[=+\-@]/.test(t)) t = "'" + t; return `"${t.replace(/"/g,'""')}"`;
+}).join(",")).join("\r\n"));
+$("#backup").onclick = () => download("safrges-backup.json", JSON.stringify(S, null, 2));
+$("#wipe").onclick = () => {
+  if (prompt("Type ERASE to delete all parts and invoices") !== "ERASE") return;
+  const ops = ["parts","invoices","quotes","customers"].flatMap(c => Object.keys(S[c]).map(id => [c,id,null]));
+  while (ops.length) commit(ops.splice(0,400));
+};
+
+start().catch(fail);
+</script>
+</body>
+</html>
